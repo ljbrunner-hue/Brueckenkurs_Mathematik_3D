@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brückenkurs Mathe üben</title>
+<meta name="description" content="Interaktive Mathe-Übungen zum Brückenkurs (5.–7. Schulstufe): 5 Module, Niveau A und F, sofortige Rückmeldung.">
+<meta name="theme-color" content="#1E2A4A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E2A4A'/%3E%3Cpath d='M8 44 Q32 8 56 44' fill='none' stroke='%23FDE68A' stroke-width='5'/%3E%3Crect x='6' y='42' width='52' height='6' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, klar, ermutigend – für schwache Rechnerinnen und Rechner
+   IDEA: eine Brücke mit 5 Pfeilern – jedes Modul ist ein Pfeiler, jede richtige Aufgabe ein Brett
+   PICTURE: die Brücke oben, die sich mit jeder richtigen Antwort weiter füllt
+   COLOUR and TYPE: Navy-Grund, Modulfarben wie im Heft (blau, orange, violett, grün, pink), Poppins
+   LAYOUT: Modulwahl → Niveau → eine Aufgabe groß in einer Karte → Ergebnis */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#11162A);--card:light-dark(#fff,#1B2240);--ink:light-dark(#1E2235,#EEF1FA);--soft:light-dark(#5B6275,#A9B0C6);--line:light-dark(#DDE2EE,#2C3559);--navy:#1E2A4A;--ok:#16A34A;--bad:#E0473E;--acc:#2F6FDE}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#1E2A4A;color:#fff;padding:26px 0 18px}
+header h1{margin:0;font-size:clamp(30px,6vw,46px);line-height:1.05}
+header h1 span{color:#FDE68A}
+header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
+#bridge{display:block;width:100%;height:auto;margin-top:14px}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Brückenkurs <span>Mathe</span></h1>
+    <p>Wähle ein Modul und ein Niveau. Jede richtige Antwort baut ein Stück Brücke.</p>
+    <svg id="bridge" viewBox="0 0 800 130" aria-hidden="true"></svg>
+  </div>
+</header>
+
+<style>
+.pick{padding:22px 0 8px}
+.pick h2,.res h2{font-size:20px;margin:0 0 12px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mod{color:#fff;text-align:left;padding:14px;display:flex;flex-direction:column;gap:2px;min-height:96px;opacity:.55;transition:opacity .2s,transform .2s}
+.mod b{font-size:15px}.mod small{font-size:13px;line-height:1.3}
+.mod[aria-pressed=true]{opacity:1;transform:translateY(-3px);box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.lv{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px}
+.lv button{flex:1 1 200px;background:var(--card);border:2px solid var(--line);padding:10px 14px;text-align:left}
+.lv button[aria-pressed=true]{border-color:currentColor}
+.lv .a{color:#16A34A}.lv .f{color:#9333EA}
+.lv button span{display:block;color:var(--soft);font-size:13px}
+.go{margin-top:14px;width:100%;background:#1E2A4A;color:#fff;font-weight:700;font-size:18px}
+:root[data-theme=dark] .go{background:#FDE68A;color:#1E2A4A}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:#FDE68A;color:#1E2A4A}}
+.best{color:var(--soft);font-size:14px;margin-top:8px}
+</style>
+<section class="pick wrap" id="pick">
+  <h2>1. Welches Modul?</h2>
+  <div class="mods" id="mods"></div>
+  <div class="lv" id="lv">
+    <button class="a" data-l="A" aria-pressed="true"><b>Niveau A · Basis</b><span>Grundaufgaben mit Hilfen</span></button>
+    <button class="f" data-l="F" aria-pressed="false"><b>Niveau F · Erweitert</b><span>schwierigere Aufgaben</span></button>
+  </div>
+  <button class="go" id="start">Los geht's – 10 Aufgaben</button>
+  <div class="best" id="best"></div>
+</section>
+
+<style>
+.play{padding:10px 0 30px}
+.bar{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);margin-bottom:10px;flex-wrap:wrap}
+.prog{flex:1 1 200px;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;transition:width .3s}
+.card{background:var(--card);border-radius:20px;padding:clamp(18px,4vw,30px);box-shadow:0 2px 0 var(--line)}
+.topic{font-size:13px;font-weight:700;letter-spacing:.02em}
+.q{font-size:clamp(22px,4.5vw,30px);font-weight:700;line-height:1.25;margin:8px 0 18px}
+.q .sm{display:block;font-size:16px;font-weight:400;color:var(--soft);margin-top:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row input{flex:1 1 180px;min-height:54px;font-size:22px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg)}
+.row button{flex:0 0 auto;padding:0 22px;font-weight:700;color:#fff}
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.mc button{background:var(--bg);border:2px solid var(--line);font-size:18px;padding:10px}
+.mc button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.mc button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.fb{min-height:28px;margin-top:14px;font-weight:500}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.tip{margin-top:10px;font-size:15px;color:var(--soft);background:var(--bg);border-radius:12px;padding:10px 14px}
+.tip[hidden]{display:none}
+.nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.nav button{flex:1 1 140px;background:var(--bg);border:2px solid var(--line);font-weight:500}
+.nav .next{background:#1E2A4A;color:#fff;border-color:#1E2A4A}
+.hint-note{font-size:13px;color:var(--soft);margin-top:10px}
+</style>
+<section class="play wrap" id="play" hidden>
+  <div class="bar"><span id="cnt">Aufgabe 1 von 10</span><div class="prog"><i id="pbar"></i></div><span id="pts">0 ★</span></div>
+  <div class="card">
+    <div class="topic" id="topic"></div>
+    <div class="q" id="q"></div>
+    <div id="ans"></div>
+    <div class="fb" id="fb" role="status"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="nav">
+      <button id="hintBtn">Tipp zeigen</button>
+      <button class="next" id="next" disabled>Weiter →</button>
+    </div>
+    <div class="hint-note">Kommazahlen mit Komma oder Punkt. Brüche so: 3/4</div>
+  </div>
+</section>
+
+<style>
+.res{padding:10px 0 40px}
+.res .card{text-align:center}
+.big{font-size:clamp(44px,10vw,72px);font-weight:700;line-height:1;margin:8px 0}
+.stars{font-size:38px;letter-spacing:6px;color:#F5C542}
+.msg{font-size:18px;margin:10px 0 18px}
+.list{text-align:left;margin:18px 0 0;padding:0;list-style:none;font-size:15px}
+.list li{padding:8px 0;border-top:1px solid var(--line)}
+.list .x{color:var(--bad);font-weight:700}.list .k{color:var(--ok);font-weight:700}
+</style>
+<section class="res wrap" id="res" hidden>
+  <div class="card">
+    <h2>Geschafft!</h2>
+    <div class="big" id="score"></div>
+    <div class="stars" id="stars"></div>
+    <div class="msg" id="msg"></div>
+    <div class="nav">
+      <button id="again">Nochmal üben</button>
+      <button class="next" id="home">Anderes Modul</button>
+    </div>
+    <ul class="list" id="review"></ul>
+  </div>
+</section>
+
+<script>
+{
+const MODS=[
+ {n:"Zahlen & Rechnen",s:"Grundrechnen, Komma, Brüche, minus",c:"#2F6FDE"},
+ {n:"Geometrie",s:"Umfang, Fläche, Winkel, Körper",c:"#F08A24"},
+ {n:"Terme & Gleichungen",s:"x finden, Terme, Potenzen",c:"#7A5AF8"},
+ {n:"Prozent & Zinsen",s:"Schlussrechnung, %, Zinsen",c:"#1E9E6A"},
+ {n:"Statistik & Zufall",s:"Mittelwert, Würfel, Maßstab",c:"#E0477E"},
+ {n:"Alles gemischt",s:"Aufgaben aus allen Modulen",c:"#1E2A4A"}];
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const de=x=>{const v=Math.round(x*100)/100;return String(v).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const fr=(z,n)=>{const g=gcd(z,n);return (z/g)+"/"+(n/g)};
+// q: text, sub, a(number) | mc:[options], ok:index | t:tip, sol:text, type:'num'|'prob'
+const G={
+0:{A:[
+ ()=>{const a=r(120,580),b=r(110,390);return{q:`${a} + ${b} =`,a:a+b,t:"Rechne zuerst die Hunderter, dann Zehner, dann Einer.",top:"Plus"}},
+ ()=>{const a=r(400,900),b=r(120,380);return{q:`${a} − ${b} =`,a:a-b,t:"Tipp: Ergänze von der kleinen Zahl bis zur großen.",top:"Minus"}},
+ ()=>{const a=r(3,9),b=r(12,48);return{q:`${a} · ${b} =`,a:a*b,t:`Zerlege: ${a} · ${b-b%10} + ${a} · ${b%10}`,top:"Mal"}},
+ ()=>{const a=r(2,9),b=r(2,9),c=r(2,20);return{q:`${c} + ${a} · ${b} =`,a:c+a*b,t:"KlaPuStri: Punkt (·) vor Strich (+).",top:"Vorrangregel"}},
+ ()=>{const a=r(11,49)/10,b=r(11,49)/10;return{q:`${de(a)} + ${de(b)} =`,a:a+b,t:"Komma unter Komma schreiben.",top:"Kommazahlen"}},
+ ()=>{const n=pick([2,4,5,10]),k=r(2,9)*n;return{q:`1/${n} von ${k} =`,a:k/n,t:`1/${n} heißt: durch ${n} teilen.`,top:"Brüche"}},
+ ()=>{const t=r(-3,4),d=r(3,8);return{q:`Es hat ${t} °C. Es wird ${d} Grad kälter. Wie warm ist es?`,a:t-d,t:"Auf dem Thermometer nach unten zählen.",top:"Negative Zahlen",sub:"Antwort in °C"}},
+ ()=>{const m=r(1,9)+r(1,9)/10;return{q:`${de(m)} m = ___ cm`,a:m*100,t:"1 m = 100 cm. Mal 100: Komma 2 Stellen nach rechts.",top:"Größen"}}],
+F:[
+ ()=>{const a=r(30,90),b=r(2,9),c=r(1,5),d=r(2,4);return{q:`${a} − ${d} · (${b} + ${c}) =`,a:a-d*(b+c),t:"Zuerst die Klammer, dann mal, dann minus.",top:"Klammern"}},
+ ()=>{const a=r(12,95)/10,b=r(3,9);return{q:`${de(a)} · ${b} =`,a:a*b,t:"Ohne Komma rechnen, dann 1 Kommastelle setzen.",top:"Kommazahlen"}},
+ ()=>{const n=pick([5,7,8,9,11]),a=r(1,n-2),b=r(1,n-1-a);return{q:`${a}/${n} + ${b}/${n} =`,a:(a+b)/n,type:'frac',sol:fr(a+b,n),t:"Gleicher Nenner: nur die Zähler addieren.",top:"Brüche",sub:"als Bruch, z. B. 3/7"}},
+ ()=>{const a=r(2,9),b=r(2,9);return{q:`(−${a}) · ${b} =`,a:-a*b,t:"Minus mal Plus = Minus.",top:"Ganze Zahlen"}},
+ ()=>{const a=r(2,9),b=r(2,9);return{q:`(−${a}) · (−${b}) =`,a:a*b,t:"Minus mal Minus = Plus.",top:"Ganze Zahlen"}},
+ ()=>{const a=r(3,12),b=r(13,25);return{q:`−${a} + ${b} − ${b+a+r(1,6)} =`,a:null,mk(){},top:"Ganze Zahlen"}},
+ ()=>{const z=pick([[1,2],[3,4],[2,5],[1,4],[3,5]]);return{q:`${z[0]}/${z[1]} als Dezimalzahl =`,a:z[0]/z[1],t:`Rechne ${z[0]} : ${z[1]}.`,top:"Umwandeln"}},
+ ()=>{const k=r(2,5);return{q:`${k} h ${pick([15,30,45])} min = ___ min`,a:null,top:"Zeit"}}]},
+1:{A:[
+ ()=>{const a=r(3,12);return{q:`Quadrat mit a = ${a} cm. Umfang U = ?`,a:4*a,t:"U = 4 · a",top:"Quadrat",sub:"in cm"}},
+ ()=>{const a=r(3,12),b=r(2,9);return{q:`Rechteck ${a} cm × ${b} cm. Fläche A = ?`,a:a*b,t:"A = a · b",top:"Rechteck",sub:"in cm²"}},
+ ()=>{const a=r(3,12),b=r(2,9);return{q:`Rechteck ${a} cm × ${b} cm. Umfang U = ?`,a:2*a+2*b,t:"U = a + b + a + b",top:"Rechteck",sub:"in cm"}},
+ ()=>{const d=pick([35,60,90,120,150,180]);const o=["spitz","recht","stumpf","gestreckt"];const k=d<90?0:d==90?1:d<180?2:3;return{q:`Ein Winkel hat ${d}°. Welche Winkelart?`,mc:o,ok:k,t:"spitz < 90°, recht = 90°, stumpf zwischen 90° und 180°.",top:"Winkel"}},
+ ()=>{const a=r(30,80),b=r(30,80);return{q:`Dreieck: α = ${a}°, β = ${b}°. γ = ?`,a:180-a-b,t:"Alle Winkel im Dreieck zusammen: 180°.",top:"Winkelsumme",sub:"in Grad"}},
+ ()=>{const k=r(2,9);return{q:`${k} m = ___ cm`,a:k*100,t:"1 m = 100 cm",top:"Längen"}},
+ ()=>{const a=r(2,4),b=r(2,4),c=r(2,3);return{q:`Quader aus Würfeln: ${a} lang, ${b} breit, ${c} hoch. Wie viele Würfel?`,a:a*b*c,t:"Länge · Breite · Höhe",top:"Volumen"}}],
+F:[
+ ()=>{const g=r(3,12)*2,h=r(3,10);return{q:`Dreieck: g = ${g} cm, h = ${h} cm. A = ?`,a:g*h/2,t:"A = g · h : 2",top:"Dreieck",sub:"in cm²"}},
+ ()=>{const a=r(4,12),b=r(3,9);return{q:`Rechteck: A = ${a*b} cm², a = ${a} cm. b = ?`,a:b,t:"b = A : a",top:"Umkehraufgabe",sub:"in cm"}},
+ ()=>{const a=r(2,8),b=r(2,6),c=r(2,5);return{q:`Quader: a = ${a} cm, b = ${b} cm, c = ${c} cm. V = ?`,a:a*b*c,t:"V = a · b · c",top:"Quader",sub:"in cm³"}},
+ ()=>{const a=r(2,9);return{q:`Würfel mit a = ${a} cm. Oberfläche O = ?`,a:6*a*a,t:"O = 6 · a · a",top:"Würfel",sub:"in cm²"}},
+ ()=>{const a=r(60,110),b=r(60,110),c=r(60,100);return{q:`Viereck: ${a}°, ${b}°, ${c}°. Der 4. Winkel = ?`,a:360-a-b-c,t:"Winkelsumme im Viereck: 360°.",top:"Winkelsumme",sub:"in Grad"}},
+ ()=>{const k=r(2,9);return{q:`${k} m² = ___ dm²`,a:k*100,t:"Flächen: Umrechnungszahl 100.",top:"Flächenmaße"}},
+ ()=>{const l=r(2,6);return{q:`${l} dm³ = ___ Liter`,a:l,t:"1 dm³ = 1 Liter",top:"Volumen"}}]},
+2:{A:[
+ ()=>{const x=r(2,15),a=r(2,12);return{q:`x + ${a} = ${x+a}`,a:x,t:`Was plus ${a} ergibt ${x+a}? Rechne ${x+a} − ${a}.`,top:"Gleichung",sub:"x ="}},
+ ()=>{const x=r(2,10),a=r(2,9);return{q:`${a} · x = ${a*x}`,a:x,t:`Rechne ${a*x} : ${a}.`,top:"Gleichung",sub:"x ="}},
+ ()=>{const x=r(1,8),a=r(2,5),b=r(1,9);return{q:`Berechne ${a}x + ${b} für x = ${x}.`,a:a*x+b,t:`Setze ${x} für x ein: ${a} · ${x} + ${b}`,top:"Termwert"}},
+ ()=>{const o=[["das Doppelte von x","2x"],["x vermehrt um 5","x + 5"],["die Hälfte von x","x : 2"],["5 weniger als x","x − 5"]];const k=r(0,3);return{q:`Welcher Term passt? „${o[k][0]}“`,mc:o.map(v=>v[1]),ok:k,t:"Doppelt = mal 2, Hälfte = durch 2.",top:"Sprache → Term"}},
+ ()=>{const b=r(2,9),e=pick([2,2,3]);return{q:`${b}${e==2?'²':'³'} =`,a:b**e,t:e==2?`${b} · ${b}`:`${b} · ${b} · ${b}`,top:"Potenzen"}},
+ ()=>{const x=r(2,9),m=r(2,4),p=r(1,9);return{q:`Ich denke mir eine Zahl, mal ${m}, plus ${p} = ${x*m+p}. Welche Zahl?`,a:x,t:`Rückwärts: ${x*m+p} − ${p}, dann : ${m}`,top:"Zahlenrätsel"}}],
+F:[
+ ()=>{const x=r(-4,9),a=r(2,7),b=r(1,12);return{q:`${a}x + ${b} = ${a*x+b}`,a:x,t:`Zuerst − ${b}, dann : ${a}.`,top:"Gleichung",sub:"x ="}},
+ ()=>{const x=r(1,8),a=r(5,9),c=r(1,4),b=r(1,10),d=b+(a-c)*x;return{q:`${a}x + ${b} = ${c==1?'':c}x + ${d}`,a:x,t:`Bring x nach links (− ${c}x), Zahlen nach rechts (− ${b}).`,top:"Gleichung",sub:"x ="}},
+ ()=>{const x=r(2,9),a=r(2,5),b=r(1,6);return{q:`${a} · (x + ${b}) = ${a*(x+b)}`,a:x,t:`Zuerst : ${a}, dann − ${b}.`,top:"Gleichung",sub:"x ="}},
+ ()=>{const a=r(2,6);return{q:`(x + ${a})² = ?`,mc:[`x² + ${a*a}`,`x² + ${2*a}x + ${a*a}`,`x² + ${a}x + ${a*a}`,`2x + ${2*a}`],ok:1,t:"(a + b)² = a² + 2ab + b²",top:"Binomische Formel"}},
+ ()=>{const a=r(2,6),b=r(3,7),c=r(2,5),d=r(1,b-1);const o=[`${a+c}x + ${b-d}y`,`${a+c+b-d}xy`,`${a+c}x + ${b+d}y`,`${a-c==0?1:Math.abs(a-c)}x + ${b-d}y`];return{q:`Fasse zusammen: ${a}x + ${b}y + ${c}x − ${d}y`,mc:o,ok:0,t:"Nur gleiche Variablen zusammenzählen.",top:"Terme"}},
+ ()=>{const n=r(10,30);return{q:`Drei aufeinanderfolgende Zahlen ergeben ${3*n+3}. Die kleinste Zahl = ?`,a:n,t:"x + (x+1) + (x+2) = 3x + 3",top:"Textgleichung"}}]},
+3:{A:[
+ ()=>{const p=pick([1.5,2,2.5,3,4]),a=r(2,5),b=r(6,10);return{q:`${a} Hefte kosten ${de(p*a)} €. Was kosten ${b} Hefte?`,a:p*b,t:`Zuerst 1 Heft: ${de(p*a)} : ${a}`,top:"Schlussrechnung",sub:"in €"}},
+ ()=>{const g=r(2,20)*10;return{q:`10 % von ${g} =`,a:g/10,t:"10 % = durch 10 teilen.",top:"Prozent"}},
+ ()=>{const g=r(2,30)*2;return{q:`50 % von ${g} =`,a:g/2,t:"50 % = die Hälfte.",top:"Prozent"}},
+ ()=>{const g=r(2,20)*4;return{q:`25 % von ${g} =`,a:g/4,t:"25 % = ein Viertel: durch 4.",top:"Prozent"}},
+ ()=>{const p=r(2,9)*10;return{q:`Ein Pulli kostet ${p} €. Es gibt 10 % Rabatt. Neuer Preis?`,a:p*0.9,t:`10 % von ${p} = ${p/10}. Dann abziehen.`,top:"Rabatt",sub:"in €"}},
+ ()=>{const k=r(2,10)*100,p=pick([1,2,3]);return{q:`${k} € auf dem Sparbuch, ${p} % Zinsen. Zinsen nach 1 Jahr?`,a:k*p/100,t:"Z = K · p : 100",top:"Zinsen",sub:"in €"}},
+ ()=>{const o=["Brötchen → Preis","Alter → Körpergröße","Liter Benzin → Preis","Anzahl Kinder → Pausenlänge"];const k=pick([0,2]);const w=pick([1,3]);const opts=[o[k],o[w]].sort(()=>Math.random()-.5);return{q:"Was ist direkt proportional (je mehr, desto mehr)?",mc:opts,ok:opts.indexOf(o[k]),t:"Doppelte Menge → doppelter Preis?",top:"Proportional"}}],
+F:[
+ ()=>{const g=r(2,20)*50,p=pick([4,6,8,12,15,18]);return{q:`${p} % von ${g} € =`,a:g*p/100,t:"W = G · p : 100",top:"Prozentwert",sub:"in €"}},
+ ()=>{const g=pick([40,50,80,200,300]),p=pick([5,10,15,20,25,30]);return{q:`${g*p/100} von ${g} sind wie viel Prozent?`,a:p,t:"p = W · 100 : G",top:"Prozentsatz",sub:"in %"}},
+ ()=>{const p=pick([10,20,25]),w=r(2,9)*p/5;const g=w*100/p;return{q:`${de(w)} € sind ${p} %. Grundwert G = ?`,a:g,t:"G = W · 100 : p",top:"Grundwert",sub:"in €"}},
+ ()=>{const a=r(2,12)*10,p=pick([10,20,30]),u=pick([1,-1]);return{q:`${a} € ${u>0?'+':'−'} ${p} %. Neuer Preis?`,a:a*(1+u*p/100),t:`Faktor ${de(1+u*p/100)}`,top:"Änderungsfaktor",sub:"in €"}},
+ ()=>{const k=pick([1200,2400,3600,600]),p=pick([2,3]),m=pick([3,4,6,8]);return{q:`${de(k)} € zu ${p} % für ${m} Monate. Zinsen?`,a:k*p/100*m/12,t:"Z = K · p : 100 · m : 12",top:"Monatszinsen",sub:"in €"}},
+ ()=>{const a=pick([2,3,4,6]),t=pick([6,12,24])/1,b=pick([2,3,4,6,8].filter(v=>v!=a));const prod=a*t;return{q:`${a} Maler brauchen ${t} Tage. Wie lange brauchen ${b} Maler?`,a:prod/b,t:`Indirekt: zuerst 1 Maler = ${prod} Tage.`,top:"Indirekt proportional",sub:"in Tagen"}}]},
+4:{A:[
+ ()=>{const v=[r(1,9),r(1,9)];const s=r(2,6)*3-v[0]-v[1];const l=[...v,s>0?s:s+12];const sum=l.reduce((a,b)=>a+b,0);while(sum%3){l[2]++;return G[4].A[0]()}return{q:`Mittelwert von ${l.join(', ')} =`,a:sum/3,t:"Alle addieren, dann durch 3 teilen.",top:"Mittelwert"}},
+ ()=>{const o=[["Ich würfle eine 7.",2],["Ich würfle eine 4.",1],["Ich würfle eine Zahl kleiner als 7.",0],["Ich würfle eine gerade Zahl.",1],["Ich würfle eine 0.",2]];const k=pick(o);return{q:k[0],mc:["sicher","möglich","unmöglich"],ok:k[1],t:"Ein Würfel hat die Zahlen 1 bis 6.",top:"Zufall"}},
+ ()=>{const c=r(2,12);return{q:`Maßstab 1 : 100. ${c} cm im Plan = ___ m in echt`,a:c,t:"1 cm im Plan = 1 m in echt.",top:"Maßstab",sub:"in m"}},
+ ()=>{const l=[r(1,30),r(1,30),r(1,30),r(1,30),r(1,30)];return{q:`Größter Wert minus kleinster Wert: ${l.join(', ')}`,a:Math.max(...l)-Math.min(...l),t:"Suche den größten und den kleinsten Wert.",top:"Daten lesen"}},
+ ()=>{const k=r(2,6);return{q:`Vergrößerung k = 2: Eine Seite ist ${k} cm. Neue Seite = ?`,a:2*k,t:"k = 2 heißt: doppelt so lang.",top:"Vergrößern",sub:"in cm"}}],
+F:[
+ ()=>{const l=Array.from({length:pick([5,7])},()=>r(1,20));const s=[...l].sort((a,b)=>a-b);return{q:`Median von ${l.join(', ')} =`,a:s[(s.length-1)/2],t:"Zuerst der Größe nach ordnen, dann die Mitte nehmen.",top:"Median"}},
+ ()=>{const o=[["eine gerade Zahl",3],["eine Zahl größer als 4",2],["eine 6",1],["eine Zahl kleiner als 3",2]];const k=pick(o);return{q:`Würfel: Wie groß ist P(${k[0]})?`,a:k[1]/6,type:'prob',sol:fr(k[1],6),t:"P = günstige : mögliche Ergebnisse (6).",top:"Wahrscheinlichkeit",sub:"als Bruch, z. B. 1/3"}},
+ ()=>{const rr=r(1,5),b=r(1,5),g=r(1,4),n=rr+b+g;return{q:`Urne: ${rr} rote, ${b} blaue, ${g} grüne Kugeln. P(rot) = ?`,a:rr/n,type:'prob',sol:fr(rr,n),t:`Rote Kugeln : alle Kugeln (${n})`,top:"Wahrscheinlichkeit",sub:"als Bruch"}},
+ ()=>{const c=pick([2,3,4,6,8,10]);return{q:`Karte 1 : 50 000. ${c} cm = ___ km`,a:c*0.5,t:"1 cm = 50 000 cm = 0,5 km",top:"Maßstab",sub:"in km"}},
+ ()=>{const k=r(2,15);return{q:`√${k*k} =`,a:k,t:"Welche Zahl mal sich selbst ergibt das?",top:"Quadratwurzel"}},
+ ()=>{const t=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15]]);return{q:`Rechtwinkliges Dreieck: a = ${t[0]}, b = ${t[1]}. c = ?`,a:t[2],t:`a² + b² = c²: ${t[0]*t[0]} + ${t[1]*t[1]} = ${t[2]*t[2]}`,top:"Pythagoras"}}]}};
+// zwei Generatoren oben brauchen eine echte Antwort – hier sauber festlegen
+G[0].F[5]=()=>{const a=r(3,12),b=r(13,25),c=b+a+r(1,6);return{q:`−${a} + ${b} − ${c} =`,a:-a+b-c,t:"Von links nach rechts auf der Zahlengeraden rechnen.",top:"Ganze Zahlen"}};
+G[0].F[7]=()=>{const k=r(2,5),m=pick([15,30,45]);return{q:`${k} h ${m} min = ___ min`,a:k*60+m,t:"1 h = 60 min",top:"Zeit"}};
+G[4].A[0]=()=>{let l;do{l=[r(1,12),r(1,12),r(1,12)]}while((l[0]+l[1]+l[2])%3);return{q:`Mittelwert von ${l.join(', ')} =`,a:(l[0]+l[1]+l[2])/3,t:"Alle addieren, dann durch 3 teilen.",top:"Mittelwert"}};
+
+const parse=(s,type)=>{s=s.trim().replace(/\s/g,'').replace(/[−–]/g,'-').replace(',','.').replace(/[€a-zA-Z°²³]/g,'');
+ let pct=false;if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
+ let v;if(s.includes('/')){const[a,b]=s.split('/').map(Number);v=a/b}else v=s===''?NaN:Number(s);
+ if(pct&&type==='prob')v/=100;return v};
+const $=id=>document.getElementById(id);
+let mod=0,lev="A",qs=[],i=0,score=0,tries=0,done=false,log=[];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+$('mods').innerHTML=MODS.map((m,k)=>`<button class="mod" style="background:${m.c}" data-m="${k}" aria-pressed="${k==0}"><b>${k<5?'Modul '+(k+1)+' · ':''}${m.n}</b><small>${m.s}</small></button>`).join('');
+const showBest=()=>{const b=store.get('bk-'+mod+lev);$('best').textContent=b!=null?`Dein bester Durchgang hier: ${b} von 10`:''};
+$('mods').onclick=e=>{const b=e.target.closest('.mod');if(!b)return;mod=+b.dataset.m;document.querySelectorAll('.mod').forEach(x=>x.setAttribute('aria-pressed',x===b));showBest()};
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lev=b.dataset.l;document.querySelectorAll('#lv button').forEach(x=>x.setAttribute('aria-pressed',x===b));showBest()};
+
+function bridge(n){const col=MODS[mod].c;let s=`<path d="M20 100 Q400 -10 780 100" fill="none" stroke="#FDE68A" stroke-width="5"/>`;
+ for(let k=1;k<10;k++){const x=20+k*76,t=k/10,y=100-2*110*t*(1-t)*1.0;s+=`<line x1="${x}" y1="100" x2="${x}" y2="${Math.max(y,10)+4}" stroke="#C7D2FE" stroke-width="1.5"/>`}
+ for(let k=0;k<10;k++){const x=22+k*75.6;s+=`<rect x="${x}" y="98" width="72" height="12" rx="3" fill="${k<n?col:'rgba(255,255,255,.12)'}"/>`}
+ s+=`<rect x="0" y="96" width="22" height="34" fill="#C7D2FE"/><rect x="778" y="96" width="22" height="34" fill="#C7D2FE"/>`;
+ $('bridge').innerHTML=s}
+bridge(0);showBest();
+
+function makeSet(){const out=[];const seen=new Set();let guard=0;
+ while(out.length<10&&guard++<200){const m=mod==5?r(0,4):mod;const g=pick(G[m][lev]);const q=g();q.m=m;if(seen.has(q.q))continue;seen.add(q.q);out.push(q)}return out}
+function start(){qs=makeSet();i=0;score=0;log=[];$('pick').hidden=true;$('res').hidden=true;$('play').hidden=false;bridge(0);show()}
+function show(){const q=qs[i];tries=0;done=false;const col=MODS[q.m].c;
+ $('cnt').textContent=`Aufgabe ${i+1} von 10`;$('pbar').style.width=(i*10)+'%';$('pbar').style.background=col;$('pts').textContent=score+' ★';
+ $('topic').textContent=`Modul ${q.m+1} · ${q.top} · Niveau ${lev}`;$('topic').style.color=col;
+ $('q').innerHTML='';$('q').append(q.q);if(q.sub){const s=document.createElement('span');s.className='sm';s.textContent=q.sub;$('q').append(s)}
+ $('fb').textContent='';$('fb').className='fb';$('tip').hidden=true;$('tip').textContent='Tipp: '+q.t;$('next').disabled=true;$('next').textContent=i==9?'Ergebnis ansehen':'Weiter →';
+ if(q.mc){$('ans').innerHTML='<div class="mc">'+q.mc.map((o,k)=>`<button data-k="${k}"></button>`).join('')+'</div>';
+  $('ans').querySelectorAll('button').forEach((b,k)=>{b.textContent=q.mc[k];b.onclick=()=>answer(k,b)})}
+ else{$('ans').innerHTML=`<form class="row" id="f"><input id="inp" inputmode="decimal" autocomplete="off" aria-label="Deine Antwort" placeholder="Deine Antwort"><button style="background:${col}">Prüfen</button></form>`;
+  $('f').onsubmit=e=>{e.preventDefault();answer($('inp').value)};setTimeout(()=>$('inp').focus({preventScroll:true}),50)}}
+function solText(q){return q.mc?q.mc[q.ok]:(q.sol||de(q.a))}
+function answer(v,btn){if(done)return;const q=qs[i];let ok;
+ if(q.mc)ok=v===q.ok;else{const x=parse(String(v),q.type);if(isNaN(x)){$('fb').textContent='Bitte gib eine Zahl ein.';$('fb').className='fb no';return}ok=Math.abs(x-q.a)<0.006+Math.abs(q.a)*0.0001}
+ tries++;
+ if(ok){done=true;const p=tries==1?1:0.5;score+=p;$('fb').textContent=tries==1?pick(['Super, richtig!','Genau!','Stark – richtig!','Perfekt!']):'Richtig – im zweiten Versuch!';$('fb').className='fb ok';if(btn)btn.classList.add('right');finish(true)}
+ else if(tries<2){$('fb').textContent='Noch nicht. Schau dir den Tipp an und versuch es nochmal.';$('fb').className='fb no';$('tip').hidden=false;if(btn){btn.classList.add('wrong');btn.disabled=true}}
+ else{done=true;$('fb').textContent='Die richtige Lösung ist: '+solText(q);$('fb').className='fb no';if(btn)btn.classList.add('wrong');
+  if(q.mc)$('ans').querySelectorAll('button')[q.ok].classList.add('right');finish(false)}}
+function finish(ok){log.push({q:qs[i],ok});$('next').disabled=false;$('pts').textContent=score+' ★';bridge(log.filter(l=>l.ok).length);$('pbar').style.width=((i+1)*10)+'%';
+ document.querySelectorAll('#ans button,#ans input').forEach(b=>b.disabled=true);$('next').focus({preventScroll:true})}
+$('next').onclick=()=>{if(i<9){i++;show()}else result()};
+$('hintBtn').onclick=()=>{$('tip').hidden=!$('tip').hidden};
+function result(){$('play').hidden=true;$('res').hidden=false;const s=Math.round(score*10)/10;
+ $('score').textContent=`${de(s)} von 10`;const st=s>=9?3:s>=6?2:s>=3?1:0;$('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+ $('msg').textContent=st==3?'Hervorragend! Probier doch das nächste Niveau.':st==2?'Gut gemacht! Noch eine Runde und du bist sicher.':st==1?'Ein guter Anfang. Lies die Merkseite im Heft und übe nochmal.':'Nicht aufgeben! Starte mit Niveau A und nutze die Tipps.';
+ const k='bk-'+mod+lev,b=store.get(k);if(b==null||s>b)store.set(k,s);
+ $('review').innerHTML='';log.forEach((l,n)=>{const li=document.createElement('li');const m=document.createElement('span');m.className=l.ok?'k':'x';m.textContent=l.ok?'✓ ':'✗ ';li.append(m,`${n+1}. ${l.q.q}  →  ${solText(l.q)}`);$('review').append(li)})}
+$('start').onclick=start;$('again').onclick=start;
+$('home').onclick=()=>{$('res').hidden=true;$('pick').hidden=false;bridge(0);showBest();window.scrollTo({top:0})};
+}
+</script>
+</body>
+</html>
