@@ -60,7 +60,33 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:#FDE68A;color:#1E2A4A}}
 .best{color:var(--soft);font-size:14px;margin-top:8px}
 </style>
-<section class="pick wrap" id="pick">
+<style>
+.login{padding:26px 0 8px}
+.login h2{font-size:22px;margin:0 0 6px}
+.login p{margin:0 0 16px;color:var(--soft);font-size:15px}
+.lf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.lf label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.lf input{min-height:52px;font-size:18px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.lf .go{grid-column:1/-1;margin-top:4px}
+.lerr{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:10px 14px;margin-top:16px;font-size:15px}
+.who button{min-height:40px;padding:0 14px;background:var(--bg);border:2px solid var(--line);font-size:14px}
+.sent{font-size:14px;color:var(--soft);margin-top:10px}
+@media(max-width:480px){.lf{grid-template-columns:1fr}}
+</style>
+<section class="login wrap" id="login" hidden>
+  <h2>Melde dich an</h2>
+  <p>Schreib deinen Vornamen und deine Klasse. So sieht deine Lehrkraft, was du geübt hast.</p>
+  <form class="lf" id="lform">
+    <label>Vorname<input id="lname" autocomplete="given-name" maxlength="30" placeholder="z. B. Lena"></label>
+    <label>Klasse<input id="lklasse" maxlength="6" autocapitalize="characters" placeholder="z. B. 3D"></label>
+    <button class="go">Weiter</button>
+  </form>
+  <div class="lerr" id="lerr" role="status"></div>
+</section>
+
+<section class="pick wrap" id="pick" hidden>
+  <div class="who" id="who"></div>
   <h2>1. Welches Modul?</h2>
   <div class="mods" id="mods"></div>
   <div class="lv" id="lv">
@@ -129,6 +155,7 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
     <div class="big" id="score"></div>
     <div class="stars" id="stars"></div>
     <div class="msg" id="msg"></div>
+    <div class="sent" id="sent"></div>
     <div class="nav">
       <button id="again">Nochmal üben</button>
       <button class="next" id="home">Anderes Modul</button>
@@ -139,6 +166,10 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
 
 <script>
 {
+// ===== EINSTELLUNG FÜR DIE AUSWERTUNG =====
+// Hier die Web-App-Adresse des Google-Skripts einfügen (endet auf /exec).
+const SHEET_URL = "https://script.google.com/macros/s/AKfycby1_8Qcyt7abBNv5IAIeC6JRpEtDYUp8G01Rq_OAVcK-rHODlWNgGkOt0VhsQVebQ9Blw/exec";
+const FACH = "Mathe";
 const MODS=[
  {n:"Zahlen & Rechnen",s:"Grundrechnen, Komma, Brüche, minus",c:"#2F6FDE"},
  {n:"Geometrie",s:"Umfang, Fläche, Winkel, Körper",c:"#F08A24"},
@@ -301,11 +332,31 @@ function bridge(n){const col=MODS[mod].c;let s=`<path d="M20 100 Q400 -10 780 10
  for(let k=0;k<10;k++){const x=22+k*75.6;s+=`<rect x="${x}" y="98" width="72" height="12" rx="3" fill="${k<n?col:'rgba(255,255,255,.12)'}"/>`}
  s+=`<rect x="0" y="96" width="22" height="34" fill="#C7D2FE"/><rect x="778" y="96" width="22" height="34" fill="#C7D2FE"/>`;
  $('bridge').innerHTML=s}
-bridge(0);showBest();
+
+// ===== Anmeldung & Auswertung =====
+let user=store.get('bk-user'),t0=0;
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+function showWho(){$('who').innerHTML='';const t=document.createElement('span');t.textContent=`Angemeldet: ${user.name} · Klasse ${user.klasse}`;
+ const b=document.createElement('button');b.textContent='Abmelden';b.onclick=()=>{user=null;try{localStorage.removeItem('bk-user')}catch(e){};gate()};$('who').append(t,b)}
+function gate(){const ok=!!(user&&user.name);$('login').hidden=ok;$('pick').hidden=!ok;$('play').hidden=true;$('res').hidden=true;if(ok)showWho();else{$('lname').value='';$('lklasse').value=''}}
+$('lform').onsubmit=e=>{e.preventDefault();const n=$('lname').value.trim().replace(/\s+/g,' '),k=$('lklasse').value.trim().toUpperCase().replace(/\s/g,'');
+ if(n.length<2){$('lerr').textContent='Bitte schreib deinen Vornamen.';return}if(!k){$('lerr').textContent='Bitte schreib deine Klasse.';return}
+ $('lerr').textContent='';user={name:cap(n),klasse:k};store.set('bk-user',user);gate()};
+function queue(){return store.get('bk-queue')||[]}
+async function post(rec){await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(rec)})}
+async function flush(){if(!SHEET_URL)return;const q=queue();if(!q.length)return;const rest=[];for(const r of q){try{await post(r)}catch(e){rest.push(r)}}store.set('bk-queue',rest)}
+async function report(s){const rec={zeit:new Date().toLocaleString('de-AT'),name:user?user.name:'?',klasse:user?user.klasse:'?',fach:FACH,
+  modul:MODS[mod].n,niveau:lev,punkte:s,richtig:log.filter(l=>l.ok).length,dauer:Math.max(1,Math.round((Date.now()-t0)/60000)),
+  fehler:log.filter(l=>!l.ok).map(l=>l.q.q).join(' | ').slice(0,900)};
+ if(!SHEET_URL){$('sent').textContent='';return}
+ $('sent').textContent='Ergebnis wird an deine Lehrkraft gesendet …';
+ try{await post(rec);$('sent').textContent='✓ Ergebnis an deine Lehrkraft gesendet.';flush()}
+ catch(e){store.set('bk-queue',[...queue(),rec]);$('sent').textContent='Keine Internetverbindung – das Ergebnis wird beim nächsten Mal gesendet.'}}
+bridge(0);showBest();gate();flush();
 
 function makeSet(){const out=[];const seen=new Set();let guard=0;
  while(out.length<10&&guard++<200){const m=mod==5?r(0,4):mod;const g=pick(G[m][lev]);const q=g();q.m=m;if(seen.has(q.q))continue;seen.add(q.q);out.push(q)}return out}
-function start(){qs=makeSet();i=0;score=0;log=[];$('pick').hidden=true;$('res').hidden=true;$('play').hidden=false;bridge(0);show()}
+function start(){t0=Date.now();qs=makeSet();i=0;score=0;log=[];$('pick').hidden=true;$('res').hidden=true;$('play').hidden=false;bridge(0);show()}
 function show(){const q=qs[i];tries=0;done=false;const col=MODS[q.m].c;
  $('cnt').textContent=`Aufgabe ${i+1} von 10`;$('pbar').style.width=(i*10)+'%';$('pbar').style.background=col;$('pts').textContent=score+' ★';
  $('topic').textContent=`Modul ${q.m+1} · ${q.top} · Niveau ${lev}`;$('topic').style.color=col;
@@ -331,9 +382,9 @@ function result(){$('play').hidden=true;$('res').hidden=false;const s=Math.round
  $('score').textContent=`${de(s)} von 10`;const st=s>=9?3:s>=6?2:s>=3?1:0;$('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
  $('msg').textContent=st==3?'Hervorragend! Probier doch das nächste Niveau.':st==2?'Gut gemacht! Noch eine Runde und du bist sicher.':st==1?'Ein guter Anfang. Lies die Merkseite im Heft und übe nochmal.':'Nicht aufgeben! Starte mit Niveau A und nutze die Tipps.';
  const k='bk-'+mod+lev,b=store.get(k);if(b==null||s>b)store.set(k,s);
- $('review').innerHTML='';log.forEach((l,n)=>{const li=document.createElement('li');const m=document.createElement('span');m.className=l.ok?'k':'x';m.textContent=l.ok?'✓ ':'✗ ';li.append(m,`${n+1}. ${l.q.q}  →  ${solText(l.q)}`);$('review').append(li)})}
+ $('review').innerHTML='';log.forEach((l,n)=>{const li=document.createElement('li');const m=document.createElement('span');m.className=l.ok?'k':'x';m.textContent=l.ok?'✓ ':'✗ ';li.append(m,`${n+1}. ${l.q.q}  →  ${solText(l.q)}`);$('review').append(li)});report(s)}
 $('start').onclick=start;$('again').onclick=start;
-$('home').onclick=()=>{$('res').hidden=true;$('pick').hidden=false;bridge(0);showBest();window.scrollTo({top:0})};
+$('home').onclick=()=>{$('res').hidden=true;$('pick').hidden=false;showWho();bridge(0);showBest();window.scrollTo({top:0})};
 }
 </script>
 </body>
