@@ -3,7 +3,7 @@
 Interaktive Übungsseite zum Arbeitsheft „Brückenkurs Mathematik“ (5.–7. Schulstufe, Mittelschule).
 
 - 5 Module + „Alles gemischt“
-- Niveau A (Basis) und Niveau F (Erweitert)
+- Niveau A (Basis), Niveau F (Erweitert) und Niveau K (komplexe AHS-Aufgaben, Stoff 5.–8. Schulstufe)
 - 10 zufällige Aufgaben pro Runde, Tipps, zweiter Versuch, Lösungen am Ende
 - keine Anmeldung, es werden keine Daten der Kinder gespeichert oder gesendet
 

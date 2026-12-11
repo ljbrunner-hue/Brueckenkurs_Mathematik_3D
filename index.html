@@ -51,9 +51,9 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
 .mod b{font-size:15px}.mod small{font-size:13px;line-height:1.3}
 .mod[aria-pressed=true]{opacity:1;transform:translateY(-3px);box-shadow:0 6px 0 rgba(0,0,0,.18)}
 .lv{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px}
-.lv button{flex:1 1 200px;background:var(--card);border:2px solid var(--line);padding:10px 14px;text-align:left}
+.lv button{flex:1 1 180px;background:var(--card);border:2px solid var(--line);padding:10px 14px;text-align:left}
 .lv button[aria-pressed=true]{border-color:currentColor}
-.lv .a{color:#16A34A}.lv .f{color:#9333EA}
+.lv .a{color:#16A34A}.lv .f{color:#9333EA}.lv .k{color:#DC2626}
 .lv button span{display:block;color:var(--soft);font-size:13px}
 .go{margin-top:14px;width:100%;background:#1E2A4A;color:#fff;font-weight:700;font-size:18px}
 :root[data-theme=dark] .go{background:#FDE68A;color:#1E2A4A}
@@ -66,6 +66,7 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
   <div class="lv" id="lv">
     <button class="a" data-l="A" aria-pressed="true"><b>Niveau A · Basis</b><span>Grundaufgaben mit Hilfen</span></button>
     <button class="f" data-l="F" aria-pressed="false"><b>Niveau F · Erweitert</b><span>schwierigere Aufgaben</span></button>
+    <button class="k" data-l="K" aria-pressed="false"><b>Niveau K · Komplex (AHS)</b><span>mehrschrittig, Stoff 5.–8. Schulstufe</span></button>
   </div>
   <button class="go" id="start">Los geht's – 10 Aufgaben</button>
   <div class="best" id="best"></div>
@@ -93,7 +94,7 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
 .tip[hidden]{display:none}
 .nav{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .nav button{flex:1 1 140px;background:var(--bg);border:2px solid var(--line);font-weight:500}
-.nav .next{background:#1E2A4A;color:#fff;border-color:#1E2A4A}
+.nav .next{background:#1E2A4A;color:#fff;border-color:#1E2A4A}.nav button:disabled{opacity:.4;cursor:default}
 .hint-note{font-size:13px;color:var(--soft);margin-top:10px}
 </style>
 <section class="play wrap" id="play" hidden>
@@ -108,7 +109,7 @@ header p{margin:6px 0 0;color:#C7D2FE;font-size:15px}
       <button id="hintBtn">Tipp zeigen</button>
       <button class="next" id="next" disabled>Weiter →</button>
     </div>
-    <div class="hint-note">Kommazahlen mit Komma oder Punkt. Brüche so: 3/4</div>
+    <div class="hint-note">Kommazahlen mit Komma oder Punkt. Brüche so: 3/4. Wenn nötig auf 2 Kommastellen runden.</div>
   </div>
 </section>
 
@@ -149,7 +150,7 @@ const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const de=x=>{const v=Math.round(x*100)/100;return String(v).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
-const fr=(z,n)=>{const g=gcd(z,n);return (z/g)+"/"+(n/g)};
+const fr=(z,n)=>{const g=gcd(z,n);return n/g==1?String(z/g):(z/g)+"/"+(n/g)};
 // q: text, sub, a(number) | mc:[options], ok:index | t:tip, sol:text, type:'num'|'prob'
 const G={
 0:{A:[
@@ -233,6 +234,55 @@ G[0].F[5]=()=>{const a=r(3,12),b=r(13,25),c=b+a+r(1,6);return{q:`−${a} + ${b} 
 G[0].F[7]=()=>{const k=r(2,5),m=pick([15,30,45]);return{q:`${k} h ${m} min = ___ min`,a:k*60+m,t:"1 h = 60 min",top:"Zeit"}};
 G[4].A[0]=()=>{let l;do{l=[r(1,12),r(1,12),r(1,12)]}while((l[0]+l[1]+l[2])%3);return{q:`Mittelwert von ${l.join(', ')} =`,a:(l[0]+l[1]+l[2])/3,t:"Alle addieren, dann durch 3 teilen.",top:"Mittelwert"}};
 
+
+// ===== Niveau K: komplexe AHS-Aufgaben (Stoff 5.–8. Schulstufe) =====
+const rd=(x,n=2)=>Math.round(x*10**n)/10**n;
+G[0].K=[
+ ()=>{const a=pick([2,3,4]),b=pick([3,5,6]),c=pick([2,4,5]);const z=a*c+b,n=b*c;return{q:`(${a}/${b} + 1/${c}) · ${b} =`,a:(a/b+1/c)*b,type:'frac',sol:fr(a*c+b,c),t:`Zuerst gleichnamig machen, dann mal ${b}. Kürzen nicht vergessen.`,top:"Bruchterme",sub:"als Bruch oder Dezimalzahl"}},
+ ()=>{const a=r(2,5),b=r(2,6),c=r(2,4);return{q:`(−${a})² − ${b} · (${c} − ${b+c+r(1,4)}) =`,a:null,top:"Ganze Zahlen"}},
+ ()=>{const a=pick([12,18,24,30,36]),b=pick([16,20,27,42,45]);return{q:`ggT(${a}, ${b}) =`,a:gcd(a,b),t:"Größter gemeinsamer Teiler: Teiler beider Zahlen auflisten.",top:"Teilbarkeit"}},
+ ()=>{const a=pick([4,6,8,9,10,12]),b=pick([6,9,14,15,16]);const g=gcd(a,b);return{q:`kgV(${a}, ${b}) =`,a:a*b/g,t:"kgV = a · b : ggT(a, b)",top:"Teilbarkeit"}},
+ ()=>{const m=r(12,98)/10,e=r(3,6);return{q:`${de(m)} · 10^${e} als ganze Zahl =`,a:Math.round(m*10**e),t:`10^${e} heißt: Komma ${e} Stellen nach rechts.`,top:"Zehnerpotenzen"}},
+ ()=>{const a=pick([2,3,5]),m=r(2,4),n=r(2,4);return{q:`${a}^${m} · ${a}^${n} = ${a}^?  (^ heißt „hoch“)`,a:m+n,t:"Gleiche Basis multiplizieren: Hochzahlen addieren.",top:"Potenzregeln",sub:"Hochzahl"}},
+ ()=>{const p=pick([[3,4],[2,5],[5,8],[7,10]]),k=pick([[1,2],[1,4],[3,5]]);return{q:`${p[0]}/${p[1]} : ${k[0]}/${k[1]} =`,a:(p[0]/p[1])/(k[0]/k[1]),type:'frac',sol:fr(p[0]*k[1],p[1]*k[0]),t:"Durch einen Bruch dividieren = mit dem Kehrwert multiplizieren.",top:"Brüche dividieren",sub:"als Bruch"}}];
+G[0].K[1]=()=>{const a=r(2,5),b=r(2,6),c=r(2,4),d=b+c+r(1,4);return{q:`(−${a})² − ${b} · (${c} − ${d}) =`,a:a*a-b*(c-d),t:"Potenz zuerst, dann Klammer, dann Punkt vor Strich. Achtung: Minus mal Minus.",top:"Ganze Zahlen"}};
+G[1].K=[
+ ()=>{const d=pick([2,4,6,8,10,12]);return{q:`Kreis mit r = ${d} cm. Flächeninhalt A = ? (π ≈ 3,14)`,a:3.14*d*d,tol:0.06,t:"A = r · r · π",top:"Kreis",sub:"in cm², auf 2 Kommastellen"}},
+ ()=>{const d=pick([5,7,10,12,20]);return{q:`Kreis mit d = ${d} cm. Umfang U = ? (π ≈ 3,14)`,a:3.14*d,tol:0.06,t:"U = d · π",top:"Kreis",sub:"in cm"}},
+ ()=>{const a=r(2,9),b=r(2,9);const c=Math.sqrt(a*a+b*b);return{q:`Rechtwinkliges Dreieck: a = ${a} cm, b = ${b} cm. Hypotenuse c = ?`,a:rd(c),tol:0.02,t:`c = √(a² + b²) = √${a*a+b*b}`,top:"Pythagoras",sub:"in cm, auf 2 Kommastellen"}},
+ ()=>{const t=pick([[5,13],[6,10],[8,17],[9,15],[12,20]]);return{q:`Rechtwinkliges Dreieck: Kathete a = ${t[0]} cm, Hypotenuse c = ${t[1]} cm. b = ?`,a:Math.sqrt(t[1]**2-t[0]**2),t:"b = √(c² − a²)",top:"Pythagoras",sub:"in cm"}},
+ ()=>{const a=r(6,14),c=r(2,a-2),h=r(3,8);return{q:`Trapez: a = ${a} cm, c = ${c} cm, h = ${h} cm. A = ?`,a:(a+c)*h/2,t:"A = (a + c) · h : 2",top:"Trapez",sub:"in cm²"}},
+ ()=>{const r_=pick([1,2,3,5]),h=r(4,10);return{q:`Zylinder: r = ${r_} cm, h = ${h} cm. Volumen V = ? (π ≈ 3,14)`,a:3.14*r_*r_*h,tol:0.06,t:"V = r² · π · h",top:"Zylinder",sub:"in cm³"}},
+ ()=>{const g=r(3,8)*2,hd=r(2,6),h=r(5,12);return{q:`Dreiecksprisma: Grundfläche-Dreieck g = ${g} cm, h = ${hd} cm. Prismenhöhe ${h} cm. V = ?`,a:g*hd/2*h,t:"Zuerst G = g · h : 2, dann V = G · H.",top:"Prisma",sub:"in cm³"}},
+ ()=>{const a=r(3,8);return{q:`Quadrat mit a = ${a} cm. Diagonale d = ?`,a:rd(a*Math.SQRT2),tol:0.02,t:"d = a · √2 (Pythagoras mit zwei gleichen Seiten)",top:"Pythagoras",sub:"in cm, auf 2 Kommastellen"}}];
+G[2].K=[
+ ()=>{const x=r(-5,9),a=r(2,4),b=r(1,5),c=pick([2,3,4,5].filter(v=>v!=a)),d=r(1,6);const R=a*(x+b)-c*(x-d);return{q:`${a}(x + ${b}) − ${c}(x − ${d}) = ${R}`,a:x,t:"Klammern auflösen (Minus vor der Klammer!), zusammenfassen, dann x isolieren.",top:"Gleichung mit Klammern",sub:"x ="}},
+ ()=>{const p=pick([[3,4],[2,3],[4,6],[2,5]]),k=r(1,4)*p[0]*p[1]/gcd(p[0],p[1]);const sum=k/p[0]+k/p[1];return{q:`x/${p[0]} + x/${p[1]} = ${sum}`,a:k,t:`Mit dem kgV der Nenner (${p[0]*p[1]/gcd(p[0],p[1])}) multiplizieren.`,top:"Bruchgleichung",sub:"x ="}},
+ ()=>{const x=r(1,8),y=r(1,8);return{q:`x + y = ${x+y}  und  x − y = ${x-y}.  x = ?`,a:x,t:"Addiere beide Gleichungen: 2x = …",top:"Gleichungssystem",sub:"x ="}},
+ ()=>{const x=r(1,6),y=r(1,6),a=r(2,4);return{q:`${a}x + y = ${a*x+y}  und  x + y = ${x+y}.  y = ?`,a:y,t:"Subtrahiere die Gleichungen, berechne x, setze ein.",top:"Gleichungssystem",sub:"y ="}},
+ ()=>{const a=pick([3,4,5,6]);return{q:`Faktorisiere: x² − ${a*a}`,mc:[`(x − ${a})²`,`(x + ${a})(x − ${a})`,`(x − ${a*a})(x + 1)`,`x(x − ${a*a})`],ok:1,t:"3. Binomische Formel: a² − b² = (a + b)(a − b)",top:"Faktorisieren"}},
+ ()=>{const a=pick([2,3,4,5]);return{q:`Faktorisiere: x² + ${2*a}x + ${a*a}`,mc:[`(x + ${a})²`,`(x + ${2*a})²`,`(x + ${a})(x − ${a})`,`x(x + ${2*a + a*a})`],ok:0,t:"1. Binomische Formel rückwärts.",top:"Faktorisieren"}},
+ ()=>{const k=r(8,14),d=pick([24,26,28,30]);return{q:`Eine Mutter ist ${k+d} Jahre alt, ihr Kind ${k}. In wie vielen Jahren ist die Mutter doppelt so alt wie das Kind?`,a:d-k,t:`${k+d} + x = 2 · (${k} + x)`,top:"Altersrätsel",sub:"in Jahren"}},
+ ()=>{const k=pick([2,3,-2,4]),d=r(-3,5),x1=r(0,2),x2=x1+r(1,3);return{q:`Eine Gerade geht durch (${x1}|${k*x1+d}) und (${x2}|${k*x2+d}). Steigung k = ?`,a:k,t:"k = (y₂ − y₁) : (x₂ − x₁)",top:"Lineare Funktion"}}];
+G[3].K=[
+ ()=>{const k=pick([1000,2000,5000]),p=pick([2,3,4,5]),n=pick([2,3]);return{q:`${de(k)} € werden ${n} Jahre zu ${p} % mit Zinseszins angelegt. Endkapital?`,a:rd(k*(1+p/100)**n),tol:0.02,t:`K = K₀ · (1 + p/100)^n = ${de(k)} · ${de(1+p/100)}^${n}`,top:"Zinseszins",sub:"in €, auf 2 Kommastellen"}},
+ ()=>{const o=r(4,20)*10,p=pick([10,20,25]);return{q:`Nach ${p} % Rabatt kostet eine Jacke ${de(o*(1-p/100))} €. Was war der alte Preis?`,a:o,t:`Neuer Preis = ${100-p} %. Alter Preis = neuer Preis : ${de(1-p/100)}`,top:"Prozent rückwärts",sub:"in €"}},
+ ()=>{const n=r(5,40)*5;return{q:`Bruttopreis ${de(n*1.2)} € (inkl. 20 % USt.). Nettopreis?`,a:n,t:"Brutto = Netto · 1,2  →  Netto = Brutto : 1,2",top:"Umsatzsteuer",sub:"in €"}},
+ ()=>{const g=pick([100,200,500]);return{q:`Ein Preis von ${g} € steigt um 20 % und sinkt danach um 20 %. Neuer Preis?`,a:g*1.2*0.8,t:"Faktoren multiplizieren: · 1,2 · 0,8",top:"Mehrfache Änderung",sub:"in €"}},
+ ()=>{const v=pick([60,80,90,100,120]),t=pick([1.5,2.5,0.75,1.25]);return{q:`Ein Auto fährt ${de(t)} h mit ${v} km/h. Wie weit fährt es?`,a:v*t,t:"s = v · t",top:"Geschwindigkeit",sub:"in km"}},
+ ()=>{const s=pick([120,150,180,240]),v=pick([60,80,90,120]);return{q:`${s} km mit ${v} km/h. Wie viele Minuten dauert die Fahrt?`,a:s/v*60,t:"t = s : v (in h), dann · 60",top:"Geschwindigkeit",sub:"in Minuten"}},
+ ()=>{const a=pick([3,4,5,6]),t=pick([8,10,12]),b=pick([2,8,10]).valueOf();const n=b==a?a+2:b;return{q:`${a} Pumpen leeren ein Becken in ${t} h. Wie lange brauchen ${n} Pumpen?`,a:a*t/n,tol:0.02,t:"Indirekt proportional: Produkt bleibt gleich.",top:"Indirekte Proportionalität",sub:"in h, auf 2 Kommastellen"}},
+ ()=>{const k=pick([2000,4000,6000]),p=pick([2,3]),d=pick([45,90,120,180]);return{q:`${de(k)} € zu ${p} % für ${d} Tage (Jahr = 360 Tage). Zinsen abzüglich 25 % KESt?`,a:rd(k*p/100*d/360*0.75),tol:0.02,t:"Z = K · p : 100 · t : 360, davon 75 % bleiben.",top:"Zinsen & KESt",sub:"in €"}}];
+G[4].K=[
+ ()=>{const m=r(5,9),l=[r(2,12),r(2,12),r(2,12),r(2,12)];const x=5*m-l.reduce((a,b)=>a+b,0);if(x<1||x>30)return G[4].K[0]();return{q:`Der Mittelwert von 5 Zahlen ist ${m}. Vier davon sind ${l.join(', ')}. Die fünfte Zahl = ?`,a:x,t:`Summe aller 5 = 5 · ${m} = ${5*m}`,top:"Mittelwert rückwärts"}},
+ ()=>{const l=Array.from({length:6},()=>r(1,20));const s=[...l].sort((a,b)=>a-b);return{q:`Median von ${l.join(', ')} =`,a:(s[2]+s[3])/2,t:"Ordnen; bei gerader Anzahl: Mittelwert der zwei mittleren Werte.",top:"Median"}},
+ ()=>{const o=[[7,6],[2,1],[12,1],[6,5],[10,3],[11,2]];const k=pick(o);return{q:`Zwei Würfel: Wie groß ist P(Augensumme ${k[0]})?`,a:k[1]/36,type:'prob',sol:fr(k[1],36),t:"36 mögliche Paare. Zähle die günstigen Paare.",top:"Zweistufiger Zufall",sub:"als Bruch"}},
+ ()=>{return{q:"Zwei Münzen werden geworfen. P(zweimal Kopf) = ?",a:0.25,type:'prob',sol:"1/4",t:"Pfadregel: 1/2 · 1/2",top:"Baumdiagramm",sub:"als Bruch"}},
+ ()=>{const r1=r(2,5),b1=r(2,5);const n=r1+b1;return{q:`Urne: ${r1} rote, ${b1} blaue Kugeln. 2-mal ziehen OHNE Zurücklegen. P(2 rote) = ?`,a:r1/n*(r1-1)/(n-1),type:'prob',sol:fr(r1*(r1-1),n*(n-1)),t:`Pfadregel: ${r1}/${n} · ${r1-1}/${n-1}`,top:"Ziehen ohne Zurücklegen",sub:"als Bruch"}},
+ ()=>{const a=r(2,4),b=r(2,5),c=r(2,3);return{q:`${a} T-Shirts, ${b} Hosen, ${c} Paar Schuhe. Wie viele verschiedene Outfits?`,a:a*b*c,t:"Zählprinzip: multiplizieren.",top:"Kombinatorik"}},
+ ()=>{const s=pick([1,1.5,2]),ss=pick([1.2,1.6,2,2.4]),bs=pick([6,9,12,15]);return{q:`Ein ${de(s)} m langer Stab wirft einen ${de(ss)} m langen Schatten. Ein Baum wirft ${bs} m Schatten. Wie hoch ist der Baum?`,a:rd(s/ss*bs),tol:0.02,t:"Strahlensatz: Höhe : Schatten ist bei beiden gleich.",top:"Ähnlichkeit / Strahlensatz",sub:"in m, auf 2 Kommastellen"}},
+ ()=>{const k=pick([2,3,0.5]),a=pick([4,6,8]);return{q:`Ein Rechteck (Fläche ${a*a/2} cm²) wird mit k = ${de(k)} gestreckt. Neue Fläche?`,a:a*a/2*k*k,t:"Flächen werden mit k² multipliziert.",top:"Zentrische Streckung",sub:"in cm²"}}];
+
 const parse=(s,type)=>{s=s.trim().replace(/\s/g,'').replace(/[−–]/g,'-').replace(',','.').replace(/[€a-zA-Z°²³]/g,'');
  let pct=false;if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
  let v;if(s.includes('/')){const[a,b]=s.split('/').map(Number);v=a/b}else v=s===''?NaN:Number(s);
@@ -267,7 +317,7 @@ function show(){const q=qs[i];tries=0;done=false;const col=MODS[q.m].c;
   $('f').onsubmit=e=>{e.preventDefault();answer($('inp').value)};setTimeout(()=>$('inp').focus({preventScroll:true}),50)}}
 function solText(q){return q.mc?q.mc[q.ok]:(q.sol||de(q.a))}
 function answer(v,btn){if(done)return;const q=qs[i];let ok;
- if(q.mc)ok=v===q.ok;else{const x=parse(String(v),q.type);if(isNaN(x)){$('fb').textContent='Bitte gib eine Zahl ein.';$('fb').className='fb no';return}ok=Math.abs(x-q.a)<0.006+Math.abs(q.a)*0.0001}
+ if(q.mc)ok=v===q.ok;else{const x=parse(String(v),q.type);if(isNaN(x)){$('fb').textContent='Bitte gib eine Zahl ein.';$('fb').className='fb no';return}ok=Math.abs(x-q.a)<(q.tol||0.006)+Math.abs(q.a)*0.0001}
  tries++;
  if(ok){done=true;const p=tries==1?1:0.5;score+=p;$('fb').textContent=tries==1?pick(['Super, richtig!','Genau!','Stark – richtig!','Perfekt!']):'Richtig – im zweiten Versuch!';$('fb').className='fb ok';if(btn)btn.classList.add('right');finish(true)}
  else if(tries<2){$('fb').textContent='Noch nicht. Schau dir den Tipp an und versuch es nochmal.';$('fb').className='fb no';$('tip').hidden=false;if(btn){btn.classList.add('wrong');btn.disabled=true}}
